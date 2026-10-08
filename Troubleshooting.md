@@ -20,6 +20,12 @@ You created a second module rooted at a file zusb already imports (for
 example `src/options.zig`). A file can belong to one module per binary; see
 [API Reference, Options](API-Reference#options).
 
+**`file exists in modules 'libusb' and 'libusb0'`**
+You imported `zusb_dep.module("libusb")` next to zusb. That module is not the
+one zusb uses internally yet; take it from
+`zusb_mod.import_table.get("libusb").?` instead. See
+[Known Issues](Known-Issues#exposed-libusb-module-conflicts-with-zusb).
+
 **Type mismatch between your `libusb` types and zusb's**
 You translated `libusb.h` yourself. Import zusb's translated module instead:
 `zusb_mod.import_table.get("libusb").?`.
@@ -39,8 +45,9 @@ a browser using WebUSB...). Close it or find it with
 `lsof /dev/bus/usb/BBB/DDD`.
 
 **The device stopped working after my program ran**
-`claimInterface` detached its kernel driver. Re-attach with
-`libusb_attach_kernel_driver`, enable auto detach before claiming, or reset:
+`claimInterface` detached its kernel driver. Claim with
+`claimAutoDeatachableInterface` next time, re-attach with
+`libusb_attach_kernel_driver`, or reset:
 `usbreset vvvv:pppp`. See
 [Interfaces and Kernel Drivers](Interfaces-and-Kernel-Drivers).
 

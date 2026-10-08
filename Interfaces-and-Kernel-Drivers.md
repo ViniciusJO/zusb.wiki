@@ -7,8 +7,9 @@ program must **claim** it. Control transfers on endpoint 0 work without a
 claim, though class requests to an interface usually behave better with one.
 
 ```zig
-pub fn claimInterface(self: *DeviceHandle, iface: u8) Error!void
-pub fn releaseInterface(self: *DeviceHandle, iface: u8) Error!void
+pub fn claimInterface(self: *Device.Handle, iface: u8) Error!void
+pub fn claimAutoDeatachableInterface(self: *Device.Handle, iface: u8) Error!void
+pub fn releaseInterface(self: *Device.Handle, iface: u8) Error!void
 ```
 
 `claimInterface`:
@@ -38,16 +39,21 @@ defer handle.releaseInterface(0) catch {};
 > keyboard stops typing, a disk unmounts badly, a webcam disappears from
 > video applications.
 
-zusb does not re-attach drivers on release. Two ways to restore them:
+`claimInterface` never re-attaches the driver it detached. Two ways to get it
+back:
 
-**Auto detach** (recommended): libusb detaches on claim and re-attaches on
-release.
+**`claimAutoDeatachableInterface`** (recommended): enables libusb's auto
+detach mode on the handle, then claims. libusb re-attaches the kernel driver
+when the interface is released, either explicitly or by `handle.deinit()`.
 
 ```zig
-_ = libusb.libusb_set_auto_detach_kernel_driver(handle.raw, 1);
-try handle.claimInterface(0);
-// handle.deinit() releases and re-attaches
+try handle.claimAutoDeatachableInterface(0);
+// ... I/O ...
+// handle.deinit() releases interface 0 and re-attaches its kernel driver
 ```
+
+Auto detach is a property of the **handle**: once enabled, it also applies to
+interfaces claimed afterwards with plain `claimInterface` on the same handle.
 
 **Manual**: remember the state and re-attach.
 
@@ -103,7 +109,7 @@ Pick the smallest setting that fits; if the bus cannot provide the bandwidth,
 selecting it fails.
 
 ```zig
-pub fn setInterfaceAltSetting(self: *DeviceHandle, iface: u8, setting: u8) Error!void
+pub fn setInterfaceAltSetting(self: *Device.Handle, iface: u8, setting: u8) Error!void
 ```
 
 ```zig

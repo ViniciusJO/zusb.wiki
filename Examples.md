@@ -18,16 +18,16 @@ decimal or `0x` prefixes.
 
 | Example | Arguments | Covers |
 |---|---|---|
-| `list_devices` | | `DeviceList`, `Device`, `DeviceDescriptor` |
+| `list_devices` | | `Device.List`, `Device`, `Device.Descriptor` |
 | `descriptor_tree` | | Whole descriptor hierarchy, `Fields` enums |
 | `find_devices` | `[--vid hex] [--pid hex] [--class n]` | Filtering |
 | `hid_descriptors` | | `Constants.dt_hid`, class specific `extra` bytes |
-| `open_device` | `[vid:pid]` | `Device.open`, `openDeviceWithVidPid`, `DeviceHandle.device` |
+| `open_device` | `[vid:pid]` | `Device.open`, `openDeviceWithVidPid`, `Device.Handle.device` |
 | `open_fd` | `<bus> <address>` | Wrapping a usbfs descriptor (Linux) |
-| `claim_interface` | `<vid:pid> <iface> [alt]` | Claim, alternate setting, release, driver re-attach |
+| `claim_interface` | `<vid:pid> <iface> [alt]` | Claim, alternate setting, release, manual driver re-attach |
 | `control_transfer` | `<vid:pid> <bmRequestType> <bRequest> <wValue> <wIndex> [hex] [timeout]` | `writeControl` |
-| `bulk_transfer` | `<vid:pid> <iface> [--out ep hex] [--in ep [len]]` | `writeBulk`, `readBulk` |
-| `isochronous_transfer` | `<vid:pid> <iface> <alt> <ep> [size] [packets] [seconds]` | `Transfer`, `handleEvents`, `cancel` |
+| `bulk_transfer` | `<vid:pid> <iface> [--out ep hex] [--in ep [len]]` | `claimAutoDeatachableInterface`, `writeBulk`, `readBulk` |
+| `isochronous_transfer` | `<vid:pid> <iface> <alt> <ep> [size] [packets] [seconds]` | `claimAutoDeatachableInterface`, `Transfer`, `handleEvents`, `cancel` |
 | `error_handling` | | `Error` mapping and real error paths |
 
 ## Read-only examples

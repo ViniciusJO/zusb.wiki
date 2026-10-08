@@ -65,7 +65,7 @@ control requests: the OS must track those changes. Use
 
 ```zig
 pub fn writeControl(
-    self: *DeviceHandle,
+    self: *Device.Handle,
     requestType: u8,
     request: u8,
     value: u16,

@@ -14,6 +14,12 @@ const libusb_mod = zusb_mod.import_table.get("libusb").?;
 exe.root_module.addImport("libusb", libusb_mod);
 ```
 
+> zusb's `build.zig` also exposes a `libusb` module
+> (`zusb_dep.module("libusb")`), but it is currently a **different** module
+> instance from the one zusb imports, so using both fails with
+> `file exists in modules 'libusb' and 'libusb0'`. Use `import_table` until
+> that is fixed; see [Known Issues](Known-Issues#exposed-libusb-module-conflicts-with-zusb).
+
 In code:
 
 ```zig
@@ -21,7 +27,7 @@ const zusb = @import("zusb");
 const libusb = @import("libusb");
 ```
 
-Use `zusb.Error.failable` / `errorFromLibusb` to turn return codes into Zig
+Use `zusb.failable` / `zusb.errorFromLibusb` to turn return codes into Zig
 errors.
 
 ## IN control transfers
@@ -30,7 +36,7 @@ zusb only has `writeControl`. Device-to-host requests:
 
 ```zig
 fn readControl(
-    handle: *zusb.DeviceHandle,
+    handle: *zusb.Device.Handle,
     request_type: u8,
     request: u8,
     value: u16,
@@ -48,7 +54,7 @@ fn readControl(
         @intCast(buf.len),
         timeout_ms,
     );
-    if (rc < 0) return zusb.Error.errorFromLibusb(rc);
+    if (rc < 0) return zusb.errorFromLibusb(rc);
     return @intCast(rc);
 }
 ```
@@ -64,10 +70,10 @@ std.debug.print("{x}\n", .{raw[0..n]});
 ## String descriptors
 
 ```zig
-fn readString(handle: *zusb.DeviceHandle, index: u8, buf: []u8) ![]const u8 {
+fn readString(handle: *zusb.Device.Handle, index: u8, buf: []u8) ![]const u8 {
     if (index == 0) return "";
     const rc = libusb.libusb_get_string_descriptor_ascii(handle.raw, index, buf.ptr, @intCast(buf.len));
-    if (rc < 0) return zusb.Error.errorFromLibusb(rc);
+    if (rc < 0) return zusb.errorFromLibusb(rc);
     return buf[0..@intCast(rc)];
 }
 
@@ -80,7 +86,7 @@ const product = try readString(&handle, descriptor.descriptor.iProduct, &name);
 
 ```zig
 var transferred: c_int = 0;
-try zusb.Error.failable(libusb.libusb_interrupt_transfer(
+try zusb.failable(libusb.libusb_interrupt_transfer(
     handle.raw, 0x81, &buffer, buffer.len, &transferred, 1000,
 ));
 const report = buffer[0..@intCast(transferred)];
@@ -90,21 +96,23 @@ More in [Interrupt Transfers](Interrupt-Transfers).
 
 ## Kernel driver control
 
+Auto detach is wrapped by `handle.claimAutoDeatachableInterface(iface)`. The
+finer grained calls:
+
 ```zig
-_ = libusb.libusb_set_auto_detach_kernel_driver(handle.raw, 1);
 const active = libusb.libusb_kernel_driver_active(handle.raw, 0) == 1;
-try zusb.Error.failable(libusb.libusb_detach_kernel_driver(handle.raw, 0));
-try zusb.Error.failable(libusb.libusb_attach_kernel_driver(handle.raw, 0));
+try zusb.failable(libusb.libusb_detach_kernel_driver(handle.raw, 0));
+try zusb.failable(libusb.libusb_attach_kernel_driver(handle.raw, 0));
 ```
 
 ## Configuration, halt, reset
 
 ```zig
 var config: c_int = 0;
-try zusb.Error.failable(libusb.libusb_get_configuration(handle.raw, &config));
-try zusb.Error.failable(libusb.libusb_set_configuration(handle.raw, 1));
-try zusb.Error.failable(libusb.libusb_clear_halt(handle.raw, 0x81));
-try zusb.Error.failable(libusb.libusb_reset_device(handle.raw));
+try zusb.failable(libusb.libusb_get_configuration(handle.raw, &config));
+try zusb.failable(libusb.libusb_set_configuration(handle.raw, 1));
+try zusb.failable(libusb.libusb_clear_halt(handle.raw, 0x81));
+try zusb.failable(libusb.libusb_reset_device(handle.raw));
 ```
 
 `libusb_reset_device` may re-enumerate the device; the handle then reports
@@ -142,12 +150,12 @@ std.debug.print("libusb {d}.{d}.{d}\n", .{ version.major, version.minor, version
 
 ## Building zusb types from raw pointers
 
-A `DeviceHandle` is a plain struct, so a handle obtained from libusb can be
+A `Device.Handle` is a plain struct, so a handle obtained from libusb can be
 wrapped and used with the rest of the API:
 
 ```zig
 var raw_handle: ?*libusb.libusb_device_handle = null;
-try zusb.Error.failable(libusb.libusb_wrap_sys_device(ctx.raw, fd, &raw_handle));
-var handle: zusb.DeviceHandle = .{ .ctx = &ctx, .raw = raw_handle.?, .interfaces = 0 };
+try zusb.failable(libusb.libusb_wrap_sys_device(ctx.raw, fd, &raw_handle));
+var handle: zusb.Device.Handle = .{ .ctx = &ctx, .raw = raw_handle.?, .interfaces = 0 };
 defer handle.deinit();
 ```

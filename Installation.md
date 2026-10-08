@@ -91,6 +91,12 @@ const libusb_mod = zusb_mod.import_table.get("libusb").?;
 exe.root_module.addImport("libusb", libusb_mod);
 ```
 
+> zusb's `build.zig` also exposes a `libusb` module
+> (`zusb_dep.module("libusb")`), but it is currently a **different** module
+> instance from the one zusb imports, so using both fails with
+> `file exists in modules 'libusb' and 'libusb0'`. Use `import_table` until
+> that is fixed; see [Known Issues](Known-Issues#exposed-libusb-module-conflicts-with-zusb).
+
 See [Using Raw libusb](Using-Raw-libusb).
 
 ## Building the repository itself

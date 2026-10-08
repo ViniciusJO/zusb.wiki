@@ -6,15 +6,20 @@ using it without leaks or use-after-free bugs.
 ## Object graph
 
 ```
-Context ──┬── DeviceList ── Device (own reference, deinit it)
-          │                   ├── DeviceDescriptor (plain value)
+Context ──┬── Device.List ── Device (own reference, deinit it)
+          │                   ├── Device.Descriptor (plain value)
           │                   ├── ConfigDescriptor (libusb memory, deinit it)
-          │                   └── open() ── DeviceHandle (deinit it)
-          └── openDeviceWithVidPid() ──────── DeviceHandle
-                                                ├── claimInterface / releaseInterface
+          │                   └── open() ── Device.Handle (deinit it)
+          └── openDeviceWithVidPid() ──────── Device.Handle
+                                                ├── claimInterface / claimAutoDeatachableInterface
+                                                ├── releaseInterface / setInterfaceAltSetting
                                                 ├── writeControl / readBulk / writeBulk
-                                                └── Transfer(T) (deinit it)
+                                                └── zusb.Transfer(T) (deinit it)
 ```
+
+`Device.List`, `Device.Descriptor` and `Device.Handle` are namespaced under
+`Device`: they are the list a device comes from, its descriptor and its open
+handle.
 
 **Release in reverse order of creation**: transfers, handles, devices,
 configuration descriptors, device lists, and the context last.
@@ -35,7 +40,7 @@ defer ctx.deinit();
   context must **not move** while children exist: keep it in a `var` that
   outlives them.
 
-## DeviceList and Device
+## Device.List and Device
 
 `ctx.devices()` takes a snapshot of the attached devices. Iterating it yields
 `Device` values that each hold **their own libusb reference**.
@@ -70,16 +75,16 @@ fn findDevice(ctx: *zusb.Context, vendor_id: u16, product_id: u16) !?zusb.Device
 
 | Type | Ownership |
 |---|---|
-| `DeviceDescriptor` | Plain value copy, nothing to free |
+| `Device.Descriptor` | Plain value copy, nothing to free |
 | `ConfigDescriptor` | Points to memory allocated by libusb, **call `deinit`** |
 | Interfaces, alternate settings, endpoints | Borrow from their `ConfigDescriptor`, invalid after its `deinit` |
 
 Descriptors are cached by the OS, so reading them **does not need an open
 handle** or any permission.
 
-## DeviceHandle
+## Device.Handle
 
-A `DeviceHandle` is an open device, needed for any I/O.
+A `Device.Handle` is an open device, needed for any I/O.
 
 | How to get one | Notes |
 |---|---|
@@ -98,8 +103,8 @@ Every wrapper keeps its libusb counterpart in a public field:
 |---|---|---|
 | `Context` | `.raw` | `*libusb_context` |
 | `Device` | `.raw` | `*libusb_device` |
-| `DeviceHandle` | `.raw` | `*libusb_device_handle` |
-| `DeviceDescriptor` | `.descriptor` | `libusb_device_descriptor` (value) |
+| `Device.Handle` | `.raw` | `*libusb_device_handle` |
+| `Device.Descriptor` | `.descriptor` | `libusb_device_descriptor` (value) |
 | `ConfigDescriptor` | `.descriptor` | `*libusb_config_descriptor` |
 | alternate setting | `.descriptor` | `*const libusb_interface_descriptor` |
 | `EndpointDescriptor` | `.descriptor` | `*const libusb_endpoint_descriptor` |
@@ -124,5 +129,5 @@ timeout expires. Wake it from another thread with
 
 libusb is thread safe: separate threads may do synchronous I/O on the same
 handle, and a dedicated thread may run `handleEvents`. zusb adds no locking of
-its own, so do not mutate the same `DeviceHandle` (claiming/releasing) from
+its own, so do not mutate the same `Device.Handle` (claiming/releasing) from
 several threads at once.

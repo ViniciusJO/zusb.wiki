@@ -92,7 +92,8 @@ std.debug.print("read {d} byte(s): {x}\n", .{ read, buffer[0..read] });
 be opened. If it is plugged in and you still get `null`, check
 [Linux Permissions](Linux-Permissions).
 
-> `claimInterface` detaches any kernel driver bound to the interface. Read
+> `claimInterface` detaches any kernel driver bound to the interface and does
+> not re-attach it; `claimAutoDeatachableInterface` does. Read
 > [Interfaces and Kernel Drivers](Interfaces-and-Kernel-Drivers) before
 > claiming interfaces of keyboards, webcams or storage devices.
 

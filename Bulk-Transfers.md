@@ -13,8 +13,8 @@ protocols. Only Full Speed and faster devices have bulk endpoints.
 ## API
 
 ```zig
-pub fn readBulk(self: *DeviceHandle, endpoint: u8, buf: []u8, timeout_ms: u64) (error{Overflow} || Error)!usize
-pub fn writeBulk(self: *DeviceHandle, endpoint: u8, buf: []const u8, timeout_ms: u64) (error{Overflow} || Error)!usize
+pub fn readBulk(self: *Device.Handle, endpoint: u8, buf: []u8, timeout_ms: u64) (error{Overflow} || Error)!usize
+pub fn writeBulk(self: *Device.Handle, endpoint: u8, buf: []const u8, timeout_ms: u64) (error{Overflow} || Error)!usize
 ```
 
 Both return the number of bytes moved. The interface owning the endpoint must
@@ -77,5 +77,5 @@ cd example
 zig build bulk_transfer -- <vid:pid> <interface> --out 0x01 cafe --in 0x81 64
 ```
 
-The example enables libusb auto detach so any kernel driver is re-attached on
-release.
+The example claims with `claimAutoDeatachableInterface`, so any kernel driver
+is re-attached on release.

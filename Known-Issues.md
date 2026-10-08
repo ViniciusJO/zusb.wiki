@@ -14,8 +14,8 @@ Workaround:
 
 ```zig
 var raw_handle: ?*libusb.libusb_device_handle = null;
-try zusb.Error.failable(libusb.libusb_wrap_sys_device(ctx.raw, fd, &raw_handle));
-var handle: zusb.DeviceHandle = .{ .ctx = &ctx, .raw = raw_handle.?, .interfaces = 0 };
+try zusb.failable(libusb.libusb_wrap_sys_device(ctx.raw, fd, &raw_handle));
+var handle: zusb.Device.Handle = .{ .ctx = &ctx, .raw = raw_handle.?, .interfaces = 0 };
 ```
 
 Fix: declare `var device_handle: ?*clibusb.libusb_device_handle = null;` and
@@ -66,6 +66,22 @@ fails, the buffer is leaked.
 Workaround: keep the product at or below 65535; use several transfers for
 more buffering.
 
+### Exposed libusb module conflicts with zusb
+
+`build.zig` registers the translated header as a public `libusb` module
+(`libusb.addModule("libusb")`), but hands zusb a separate instance
+(`libusb.createModule()`). Importing `zusb_dep.module("libusb")` next to
+`zusb` therefore fails:
+
+```
+error: file exists in modules 'libusb' and 'libusb0'
+```
+
+Workaround: `zusb_mod.import_table.get("libusb").?`.
+
+Fix: pass `libusb_mod` (the one created with `addModule`) in the `imports`
+of the `zusb` module.
+
 ## Gaps
 
 | Missing | Use instead |
@@ -73,7 +89,6 @@ more buffering.
 | IN control transfers | `libusb_control_transfer` |
 | String descriptors | `libusb_get_string_descriptor_ascii` |
 | Interrupt transfers | `libusb_interrupt_transfer` |
-| Kernel driver re-attach | `libusb_set_auto_detach_kernel_driver` |
 | Configuration get/set | `libusb_get_configuration`, `libusb_set_configuration` |
 | Clear halt, reset | `libusb_clear_halt`, `libusb_reset_device` |
 | Device speed, port path | `libusb_get_device_speed`, `libusb_get_port_numbers` |
@@ -85,7 +100,11 @@ All of these are shown in [Using Raw libusb](Using-Raw-libusb).
 
 ## Behaviour to be aware of
 
-- `claimInterface` detaches kernel drivers and never re-attaches them.
+- `claimInterface` detaches kernel drivers and never re-attaches them; use
+  `claimAutoDeatachableInterface` for automatic re-attach.
+- `claimAutoDeatachableInterface` turns auto detach on for the whole handle,
+  so later plain `claimInterface` calls on it re-attach on release too.
+- The method name is spelled `claimAutoDeatachableInterface` (sic).
 - `openDeviceWithVidPid` returns `null` both when the device is missing and
   when it cannot be opened.
 - `handleEvents` blocks up to 60 s when nothing is pending.

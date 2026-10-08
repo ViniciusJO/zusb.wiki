@@ -1,7 +1,7 @@
 # Error Handling
 
 libusb reports failures as negative integers. zusb turns them into the Zig
-error set `zusb.Error.Error`, so you handle them with `try`, `catch` and
+error set `zusb.Error`, so you handle them with `try`, `catch` and
 `switch`.
 
 ## Mapping
@@ -69,11 +69,11 @@ Wrapping raw libusb calls:
 
 ```zig
 // 0 means success for most libusb calls.
-try zusb.Error.failable(libusb.libusb_reset_device(handle.raw));
+try zusb.failable(libusb.libusb_reset_device(handle.raw));
 
 // Calls that return a count on success.
 const rc = libusb.libusb_get_string_descriptor_ascii(handle.raw, index, &buf, buf.len);
-if (rc < 0) return zusb.Error.errorFromLibusb(rc);
+if (rc < 0) return zusb.errorFromLibusb(rc);
 ```
 
 ## Recovering from a STALL
@@ -82,7 +82,7 @@ A halted bulk or interrupt endpoint keeps returning `error.Pipe` until the
 halt is cleared:
 
 ```zig
-try zusb.Error.failable(libusb.libusb_clear_halt(handle.raw, 0x81));
+try zusb.failable(libusb.libusb_clear_halt(handle.raw, 0x81));
 ```
 
 ## See it live

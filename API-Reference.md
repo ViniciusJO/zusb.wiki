@@ -6,23 +6,37 @@ All types are reached through the module root:
 const zusb = @import("zusb");
 ```
 
-`Error` below means `zusb.Error.Error`. Source links point to
+`Error` below means `zusb.Error`. Source links point to
 [`src/`](https://github.com/ViniciusJO/zusb/tree/main/src).
 
+| Module root | Contents |
+|---|---|
+| `zusb.Context` | Library session |
+| `zusb.Device` | A device, plus `Device.List`, `Device.Descriptor`, `Device.Handle` |
+| `zusb.ConfigDescriptor` | Configuration descriptor |
+| `zusb.InterfaceDescriptor` | Interface and its alternate settings |
+| `zusb.EndpointDescriptor` | Endpoint descriptor |
+| `zusb.Transfer` | `fn (comptime T: type) type`, asynchronous transfers |
+| `zusb.PacketDescriptor` | Isochronous packet iterator |
+| `zusb.Error`, `zusb.failable`, `zusb.errorFromLibusb` | Error set and conversion helpers |
+| `zusb.Fields` | `Direction`, `TransferType` |
+| `zusb.Constants` | `dt_hid` |
+
 - [Context](#context)
-- [DeviceList](#devicelist)
 - [Device](#device)
-- [DeviceDescriptor](#devicedescriptor)
+  - [Device.List](#devicelist)
+  - [Device.Descriptor](#devicedescriptor)
+  - [Device.Handle](#devicehandle)
 - [ConfigDescriptor](#configdescriptor)
 - [InterfaceDescriptor](#interfacedescriptor)
 - [EndpointDescriptor](#endpointdescriptor)
-- [DeviceHandle](#devicehandle)
 - [Transfer](#transfer)
 - [PacketDescriptor](#packetdescriptor)
 - [Error](#error)
 - [Fields](#fields)
 - [Constants](#constants)
 - [Options](#options)
+- [Migrating from the old names](#migrating-from-the-old-names)
 
 ---
 
@@ -40,42 +54,20 @@ Creates a libusb session (`libusb_init`).
 ### `deinit(self: Context) void`
 Destroys the session. Call after every child object is released.
 
-### `devices(self: *Context) Error!DeviceList`
-Snapshot of the attached devices. Same as `DeviceList.init(self)`.
+### `devices(self: *Context) Error!Device.List`
+Snapshot of the attached devices. Same as `Device.List.init(self)`.
 
-### `openDeviceWithVidPid(self: *Context, vendor_id: u16, product_id: u16) Error!?DeviceHandle`
+### `openDeviceWithVidPid(self: *Context, vendor_id: u16, product_id: u16) Error!?Device.Handle`
 Opens the first device matching the ids. Returns `null` when none matches
 **or** it cannot be opened (permissions).
 
-### `openDeviceWithFd(self: *Context, fd: isize) Error!DeviceHandle`
+### `openDeviceWithFd(self: *Context, fd: isize) Error!Device.Handle`
 Wraps an already opened OS device file (`libusb_wrap_sys_device`). Currently
 does not compile, see [Known Issues](Known-Issues#contextopendevicewithfd-does-not-compile).
 
 ### `handleEvents(self: Context) Error!void`
 Processes pending asynchronous events, running transfer callbacks. Blocks
 until an event is handled or libusb's 60 s timeout elapses.
-
----
-
-## DeviceList
-
-`zusb.DeviceList`, [src/device_list.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_list.zig)
-
-| Field | Type | Meaning |
-|---|---|---|
-| `ctx` | `*Context` | Owning context |
-| `list` | `[*c]?*libusb_device` | Raw list |
-| `len` | `usize` | Number of devices |
-
-### `init(ctx: *Context) Error!DeviceList`
-### `deinit(self: DeviceList) void`
-Frees the list. Devices taken from it stay valid.
-
-### `devices(self: DeviceList) Devices`
-Returns an iterator. Can be called repeatedly; each call starts over.
-
-### `Devices.next(self: *Devices) ?Device`
-Next device, with a **new reference**: call `device.deinit()`.
 
 ---
 
@@ -88,21 +80,49 @@ Next device, with a **new reference**: call `device.deinit()`.
 | `ctx` | `*Context` |
 | `raw` | `*libusb_device` |
 
+| Namespaced type | File |
+|---|---|
+| `Device.List` | [src/device_list.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_list.zig) |
+| `Device.Descriptor` | [src/device_descriptor.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_descriptor.zig) |
+| `Device.Handle` | [src/device_handle.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_handle.zig) |
+
 | Function | Returns | Notes |
 |---|---|---|
 | `deinit(self)` | `void` | Drops this reference |
-| `deviceDescriptor(self)` | `Error!DeviceDescriptor` | Cached, no open needed |
+| `deviceDescriptor(self)` | `Error!Device.Descriptor` | Cached, no open needed |
 | `configDescriptor(self, config_index: u8)` | `Error!ConfigDescriptor` | Index, not value. `NotFound` when out of range |
 | `busNumber(self)` | `u8` | |
 | `portNumber(self)` | `u8` | `0` for root hubs |
 | `address(self)` | `u8` | 1..127 |
-| `open(self)` | `Error!DeviceHandle` | `Access`, `NoDevice`, `NotSupported` |
+| `open(self)` | `Error!Device.Handle` | `Access`, `NoDevice`, `NotSupported` |
 
 ---
 
-## DeviceDescriptor
+## Device.List
 
-`zusb.DeviceDescriptor`, [src/device_descriptor.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_descriptor.zig)
+`zusb.Device.List`, [src/device_list.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_list.zig)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ctx` | `*Context` | Owning context |
+| `list` | `[*c]?*libusb_device` | Raw list |
+| `len` | `usize` | Number of devices |
+
+### `init(ctx: *Context) Error!Device.List`
+### `deinit(self: Device.List) void`
+Frees the list. Devices taken from it stay valid.
+
+### `devices(self: Device.List) Device.List.Iterator`
+Returns an iterator. Can be called repeatedly; each call starts over.
+
+### `Iterator.next(self: *Iterator) ?Device`
+Next device, with a **new reference**: call `device.deinit()`.
+
+---
+
+## Device.Descriptor
+
+`zusb.Device.Descriptor`, [src/device_descriptor.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_descriptor.zig)
 
 | Field | Type |
 |---|---|
@@ -121,6 +141,50 @@ Other fields: `descriptor.bcdUSB`, `bDeviceProtocol`, `bMaxPacketSize0`,
 
 ---
 
+## Device.Handle
+
+`zusb.Device.Handle`, [src/device_handle.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_handle.zig)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ctx` | `*Context` | |
+| `raw` | `*libusb_device_handle` | |
+| `interfaces` | `u256` | Bit mask of claimed interfaces |
+
+### `deinit(self: *Device.Handle) void`
+Releases every claimed interface, then closes the device.
+
+### `device(self: *Device.Handle) Device`
+The handle's device, with a new reference.
+
+### `claimInterface(self: *Device.Handle, iface: u8) Error!void`
+Detaches a bound kernel driver, claims, sets the mask bit. The driver is
+**not** re-attached on release.
+
+### `claimAutoDeatachableInterface(self: *Device.Handle, iface: u8) Error!void`
+Enables libusb auto detach on the handle (`libusb_set_auto_detach_kernel_driver`),
+then calls `claimInterface`. libusb re-attaches the kernel driver when the
+interface is released. Auto detach stays on for the handle, so it also
+applies to interfaces claimed later with `claimInterface`. See
+[Interfaces and Kernel Drivers](Interfaces-and-Kernel-Drivers#kernel-drivers).
+
+### `releaseInterface(self: *Device.Handle, iface: u8) Error!void`
+Releases and clears the mask bit. `NotFound` if not claimed.
+
+### `setInterfaceAltSetting(self: *Device.Handle, iface: u8, setting: u8) Error!void`
+Selects an alternate setting of a claimed interface.
+
+### `writeControl(self, requestType: u8, request: u8, value: u16, index: u16, buf: ?[]const u8, timeout_ms: u64) (error{Overflow} || Error)!usize`
+Host-to-device control transfer. `InvalidParam` for IN request types.
+
+### `readBulk(self, endpoint: u8, buf: []u8, timeout_ms: u64) (error{Overflow} || Error)!usize`
+Bulk IN. `InvalidParam` for OUT endpoints. Returns partial count on timeout.
+
+### `writeBulk(self, endpoint: u8, buf: []const u8, timeout_ms: u64) (error{Overflow} || Error)!usize`
+Bulk OUT. `InvalidParam` for IN endpoints.
+
+---
+
 ## ConfigDescriptor
 
 `zusb.ConfigDescriptor`, [src/config_descriptor.zig](https://github.com/ViniciusJO/zusb/blob/main/src/config_descriptor.zig)
@@ -133,10 +197,10 @@ Other fields: `descriptor.bcdUSB`, `bDeviceProtocol`, `bMaxPacketSize0`,
 Frees the libusb allocated descriptor. Everything borrowed from it becomes
 invalid.
 
-### `interfaces(self) Interfaces`
+### `interfaces(self) InterfaceIterator`
 Iterator over the `bNumInterfaces` interfaces.
 
-### `Interfaces.next(self: *Interfaces) ?InterfaceDescriptor`
+### `InterfaceIterator.next(self: *InterfaceIterator) ?InterfaceDescriptor`
 
 Raw fields: `bConfigurationValue`, `bNumInterfaces`, `bmAttributes`,
 `MaxPower`, `iConfiguration`, `wTotalLength`, `extra`.
@@ -152,9 +216,9 @@ The file struct represents one **interface** (all its alternate settings).
 | Function | Returns |
 |---|---|
 | `number(self)` | `u8`, the `bInterfaceNumber` |
-| `descriptors(self)` | `InterfaceDescriptors` iterator over alternate settings |
+| `descriptors(self)` | `InterfaceDescriptorsIterator` over alternate settings |
 
-### `InterfaceDescriptors.next(self: *InterfaceDescriptors) ?InterfaceDescriptor.InterfaceDescriptor`
+### `InterfaceDescriptorsIterator.next(self: *InterfaceDescriptorsIterator) ?InterfaceDescriptor.InterfaceDescriptor`
 
 ### `InterfaceDescriptor.InterfaceDescriptor` (an alternate setting)
 
@@ -197,47 +261,16 @@ Raw: `wMaxPacketSize`, `bmAttributes`, `extra`.
 
 ---
 
-## DeviceHandle
-
-`zusb.DeviceHandle`, [src/device_handle.zig](https://github.com/ViniciusJO/zusb/blob/main/src/device_handle.zig)
-
-| Field | Type | Meaning |
-|---|---|---|
-| `ctx` | `*Context` | |
-| `raw` | `*libusb_device_handle` | |
-| `interfaces` | `u256` | Bit mask of claimed interfaces |
-
-### `deinit(self: *DeviceHandle) void`
-Releases every claimed interface, then closes the device.
-
-### `device(self: *DeviceHandle) Device`
-The handle's device, with a new reference.
-
-### `claimInterface(self: *DeviceHandle, iface: u8) Error!void`
-Detaches a bound kernel driver, claims, sets the mask bit.
-
-### `releaseInterface(self: *DeviceHandle, iface: u8) Error!void`
-Releases and clears the mask bit. `NotFound` if not claimed.
-
-### `setInterfaceAltSetting(self: *DeviceHandle, iface: u8, setting: u8) Error!void`
-Selects an alternate setting of a claimed interface.
-
-### `writeControl(self, requestType: u8, request: u8, value: u16, index: u16, buf: ?[]const u8, timeout_ms: u64) (error{Overflow} || Error)!usize`
-Host-to-device control transfer. `InvalidParam` for IN request types.
-
-### `readBulk(self, endpoint: u8, buf: []u8, timeout_ms: u64) (error{Overflow} || Error)!usize`
-Bulk IN. `InvalidParam` for OUT endpoints. Returns partial count on timeout.
-
-### `writeBulk(self, endpoint: u8, buf: []const u8, timeout_ms: u64) (error{Overflow} || Error)!usize`
-Bulk OUT. `InvalidParam` for IN endpoints.
-
----
-
 ## Transfer
 
-`zusb.Transfer.Transfer(T)`, [src/transfer.zig](https://github.com/ViniciusJO/zusb/blob/main/src/transfer.zig) (work in progress)
+`zusb.Transfer(T)`, [src/transfer.zig](https://github.com/ViniciusJO/zusb/blob/main/src/transfer.zig) (work in progress)
 
-`T` is the type of the callback state.
+`zusb.Transfer` is the generic function itself: `zusb.Transfer(T)` returns
+the transfer type, where `T` is the type of the callback state.
+
+```zig
+const IsoTransfer = zusb.Transfer(MyState);
+```
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -249,7 +282,7 @@ Bulk OUT. `InvalidParam` for IN endpoints.
 | `active` | `bool` | In flight |
 | `should_resubmit` | `bool` | Cleared by `cancel` |
 
-### `fillIsochronous(allocator, handle: *DeviceHandle, endpoint: u8, packet_size: u16, num_packets: u16, callback, user_data: *T, timeout: u64) !*Self`
+### `fillIsochronous(allocator, handle: *Device.Handle, endpoint: u8, packet_size: u16, num_packets: u16, callback, user_data: *T, timeout: u64) !*Self`
 Allocates a buffer of `packet_size * num_packets` (computed as `u16`) and a
 libusb transfer with `num_packets` packets.
 
@@ -290,18 +323,19 @@ libusb transfer with `num_packets` packets.
 
 ## Error
 
-`zusb.Error`, [src/error.zig](https://github.com/ViniciusJO/zusb/blob/main/src/error.zig)
+Re-exported at the module root from [src/error.zig](https://github.com/ViniciusJO/zusb/blob/main/src/error.zig)
 
-### `Error`
+### `zusb.Error`
+The error set itself (not a namespace):
 ```zig
 error{ Io, InvalidParam, Access, NoDevice, NotFound, Busy, Timeout,
        Overflow, Pipe, Interrupted, OutOfMemory, NotSupported, BadDescriptor, Other }
 ```
 
-### `errorFromLibusb(err: c_int) Error`
+### `zusb.errorFromLibusb(err: c_int) Error`
 Maps a `LIBUSB_ERROR_*` code; unknown codes become `Other`.
 
-### `failable(err: c_int) Error!void`
+### `zusb.failable(err: c_int) Error!void`
 `0` succeeds; anything else becomes the mapped error.
 
 See [Error Handling](Error-Handling).
@@ -351,3 +385,31 @@ const options_mod = b.createModule(.{
 
 Alternatively call `libusb_set_option(null, LIBUSB_OPTION_NO_DEVICE_DISCOVERY)`
 directly.
+
+---
+
+## Migrating from the old names
+
+The API was reorganised around `Device`. Old code maps as follows:
+
+| Before | Now |
+|---|---|
+| `zusb.DeviceList` | `zusb.Device.List` |
+| `zusb.DeviceList.Devices` | `zusb.Device.List.Iterator` |
+| `zusb.DeviceDescriptor` | `zusb.Device.Descriptor` |
+| `zusb.DeviceHandle` | `zusb.Device.Handle` |
+| `zusb.Error.Error` | `zusb.Error` |
+| `zusb.Error.failable` | `zusb.failable` |
+| `zusb.Error.errorFromLibusb` | `zusb.errorFromLibusb` |
+| `zusb.Transfer.Transfer(T)` | `zusb.Transfer(T)` |
+| `ConfigDescriptor.Interfaces` | `ConfigDescriptor.InterfaceIterator` |
+| `InterfaceDescriptor.InterfaceDescriptors` | `InterfaceDescriptor.InterfaceDescriptorsIterator` |
+| `libusb_set_auto_detach_kernel_driver` + `claimInterface` | `handle.claimAutoDeatachableInterface(iface)` |
+
+A quick rename for existing sources:
+
+```sh
+sed -i -E 's/zusb\.DeviceList/zusb.Device.List/g; s/zusb\.DeviceHandle/zusb.Device.Handle/g;
+           s/zusb\.DeviceDescriptor/zusb.Device.Descriptor/g; s/zusb\.Error\.Error/zusb.Error/g;
+           s/zusb\.Error\.(failable|errorFromLibusb)/zusb.\1/g; s/zusb\.Transfer\.Transfer/zusb.Transfer/g' src/*.zig
+```

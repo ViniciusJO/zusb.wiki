@@ -29,7 +29,7 @@ instantiating it from several files in one binary would clash.
 | `context_test.zig` | Init, enumeration, VID:PID open, `handleEvents` | Partly |
 | `device_list_test.zig` | Iteration, uniqueness, stability | Partly |
 | `device_test.zig` | Location, descriptors, ref counting, open | Yes |
-| `device_handle_test.zig` | Validation, claim/release, alt settings, bulk | Partly / opt-in |
+| `device_handle_test.zig` | Validation, claim/release, auto detach claim, alt settings, bulk | Partly / opt-in |
 | `helpers.zig` | Shared helpers and their own tests | |
 
 ## Strategies
@@ -50,7 +50,7 @@ try std.testing.expectEqual(zusb.Fields.Direction.In, endpoint.direction());
 a handle that is never passed to libusb is enough:
 
 ```zig
-var handle: zusb.DeviceHandle = .{ .ctx = undefined, .raw = undefined, .interfaces = 0 };
+var handle: zusb.Device.Handle = .{ .ctx = undefined, .raw = undefined, .interfaces = 0 };
 try std.testing.expectError(error.InvalidParam, handle.readBulk(0x01, &buffer, 0));
 ```
 
@@ -69,7 +69,8 @@ enumerate, read descriptors and open handles.
 
 ## Opt-in intrusive tests
 
-Claiming interfaces and bulk reads only run against the device named by
+Claiming interfaces (`claimInterface` and `claimAutoDeatachableInterface`),
+alternate settings and bulk reads only run against the device named by
 `ZUSB_TEST_DEVICE`:
 
 ```sh
@@ -77,11 +78,13 @@ Claiming interfaces and bulk reads only run against the device named by
 ZUSB_TEST_DEVICE=2df0:0007:0:0x82 zig build test --summary all
 ```
 
+With a device configured the whole suite runs: 92 of 92 tests.
+
 The tests refuse to claim an interface with an active kernel driver. Without
 the variable they are reported as skipped:
 
 ```
-+- run test device_handle_test 12 pass, 5 skip (17 total)
++- run test device_handle_test 12 pass, 7 skip (19 total)
 ```
 
 ## Limits

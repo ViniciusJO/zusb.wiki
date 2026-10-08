@@ -25,7 +25,7 @@ where `T` is the type of your callback state.
 ```zig
 pub fn fillIsochronous(
     allocator: Allocator,
-    handle: *DeviceHandle,
+    handle: *Device.Handle,
     endpoint: u8,
     packet_size: u16,
     num_packets: u16,
@@ -68,9 +68,9 @@ const Stats = struct {
         self.bytes += data.len;
     }
 };
-const IsoTransfer = zusb.Transfer.Transfer(Stats);
+const IsoTransfer = zusb.Transfer(Stats);
 
-try handle.claimInterface(1);
+try handle.claimAutoDeatachableInterface(1); // driver comes back on release
 try handle.setInterfaceAltSetting(1, 1);
 defer handle.setInterfaceAltSetting(1, 0) catch {};
 

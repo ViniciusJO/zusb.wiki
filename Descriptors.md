@@ -56,7 +56,7 @@ std.debug.print("{x:0>4}:{x:0>4} USB {x}.{x:0>2}, {d} configuration(s)\n", .{
 });
 ```
 
-`DeviceDescriptor` is a plain value; nothing to free.
+`Device.Descriptor` is a plain value; nothing to free.
 
 ## Configuration descriptor
 

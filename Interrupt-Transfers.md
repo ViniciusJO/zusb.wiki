@@ -21,7 +21,7 @@ synchronous libusb call through the raw handle:
 ```zig
 const libusb = @import("libusb");
 
-fn readInterrupt(handle: *zusb.DeviceHandle, endpoint: u8, buf: []u8, timeout_ms: c_uint) !usize {
+fn readInterrupt(handle: *zusb.Device.Handle, endpoint: u8, buf: []u8, timeout_ms: c_uint) !usize {
     var transferred: c_int = 0;
     const rc = libusb.libusb_interrupt_transfer(
         handle.raw,
@@ -32,7 +32,7 @@ fn readInterrupt(handle: *zusb.DeviceHandle, endpoint: u8, buf: []u8, timeout_ms
         timeout_ms,
     );
     if (rc != 0 and !(rc == libusb.LIBUSB_ERROR_TIMEOUT and transferred > 0)) {
-        return zusb.Error.errorFromLibusb(rc);
+        return zusb.errorFromLibusb(rc);
     }
     return @intCast(transferred);
 }

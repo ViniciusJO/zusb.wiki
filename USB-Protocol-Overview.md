@@ -32,12 +32,12 @@ Endpoint 0 (control) always exists and belongs to the device as a whole.
 | USB concept | zusb type |
 |---|---|
 | Library session | `Context` |
-| Attached devices | `DeviceList`, `Device` |
-| Device descriptor | `DeviceDescriptor` |
+| Attached devices | `Device.List`, `Device` |
+| Device descriptor | `Device.Descriptor` |
 | Configuration | `ConfigDescriptor` |
 | Interface / alternate setting | `InterfaceDescriptor` / `InterfaceDescriptor.InterfaceDescriptor` |
 | Endpoint | `EndpointDescriptor` |
-| Open device | `DeviceHandle` |
+| Open device | `Device.Handle` |
 | Asynchronous transfer | `Transfer(T)` |
 
 ## Topology: buses, hubs, ports and addresses
